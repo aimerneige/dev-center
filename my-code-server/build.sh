@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-IMAGE_NAME="${MY_CODE_SERVER_IMAGE:-docker-box/my-code-server:latest}"
+IMAGE_NAME="${MY_CODE_SERVER_IMAGE:-registry.nahida.aqours.fan/docker-box/my-code-server:latest}"
 GO_VERSION="${GO_VERSION:-1.27.4}"
 DOTNET_CHANNEL="${DOTNET_CHANNEL:-10.0}"
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-}"

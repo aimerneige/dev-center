@@ -4,8 +4,8 @@
 
 ## 目录结构
 
-- `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `docker-box/code-server:latest`）
-- `my-code-server/`：基于本地 `docker-box/code-server:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `docker-box/my-code-server:latest`）
+- `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `registry.nahida.aqours.fan/docker-box/code-server:latest`）
+- `my-code-server/`：基于本地 `registry.nahida.aqours.fan/docker-box/code-server:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `registry.nahida.aqours.fan/docker-box/my-code-server:latest`）
 
 ## 构建方式
 
@@ -63,7 +63,7 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 
 | 参数 / 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `CODE_SERVER_IMAGE`（环境变量） | `docker-box/code-server:latest` | 输出镜像名 |
+| `CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/code-server:latest` | 输出镜像名 |
 | `BASE`（build-arg） | `ubuntu:26.04` | 基础操作系统镜像 |
 | `CODE_SERVER_VERSION`（环境变量 / build-arg） | `4.146.0` | 下载安装的 code-server `.deb` 版本 |
 | `FIXUID_VERSION`（环境变量 / build-arg） | `0.6.0` | `fixuid` 版本 |
@@ -74,8 +74,8 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 
 | 参数 / 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `MY_CODE_SERVER_IMAGE`（环境变量） | `docker-box/my-code-server:latest` | 输出镜像名 |
-| `BASE_IMAGE`（build-arg） | `docker-box/code-server:latest` | 上游基础镜像 |
+| `MY_CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/my-code-server:latest` | 输出镜像名 |
+| `BASE_IMAGE`（build-arg） | `registry.nahida.aqours.fan/docker-box/code-server:latest` | 上游基础镜像 |
 | `GO_VERSION`（build-arg） | `1.27.4` | 通过 `gvm` 安装的 Go 版本 |
 | `PYTHON_VERSION`（build-arg） | `3.15.2` | 通过 `uv` 安装的默认 Python 版本 |
 | `DOTNET_CHANNEL`（build-arg） | `10.0` | `.NET SDK` 通道版本 |

@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-IMAGE_NAME="${CODE_SERVER_IMAGE:-docker-box/code-server:latest}"
+IMAGE_NAME="${CODE_SERVER_IMAGE:-registry.nahida.aqours.fan/docker-box/code-server:latest}"
 CODE_SERVER_VERSION="${CODE_SERVER_VERSION:-4.146.0}"
 FIXUID_VERSION="${FIXUID_VERSION:-0.6.0}"
 GITHUB_PROXY="${GITHUB_PROXY:-}"

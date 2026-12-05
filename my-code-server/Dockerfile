@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=docker-box/code-server:latest
+ARG BASE_IMAGE=registry.nahida.aqours.fan/docker-box/code-server:latest
 FROM ${BASE_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -167,7 +167,8 @@ RUN --mount=type=bind,source=.cache,target=/tmp/cache \
 COPY --chown=coder:coder .zshrc /home/coder/.zshrc
 COPY --chown=coder:coder .starship.toml /home/coder/.starship.toml
 
-# Pre-create code-server data/config dirs so named volumes inherit coder ownership
+# Pre-create code-server data/config dirs and auto-fix volume permissions on startup
+COPY --chown=coder:coder --chmod=0755 fix-permissions.sh /home/coder/entrypoint.d/00-fix-permissions.sh
 RUN mkdir -p /home/coder/.local/share/code-server /home/coder/.config/code-server \
     && ln -s /workspace /home/coder/workspace
 
