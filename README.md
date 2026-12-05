@@ -6,6 +6,7 @@
 
 - `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `registry.nahida.aqours.fan/docker-box/code-server:latest`）
 - `my-code-server/`：基于本地 `registry.nahida.aqours.fan/docker-box/code-server:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `registry.nahida.aqours.fan/docker-box/my-code-server:latest`）
+- `dev-center/`：基于 `registry.nahida.aqours.fan/docker-box/my-code-server:latest` 的最终镜像，额外预装 AI 编程 CLI 工具：`claude`、`agy`、`codex`、`copilot`、`opencode`、`pi`、`codebuddy`、`dsh`、`qwen-code`（默认镜像名 `registry.nahida.aqours.fan/docker-box/dev-center:latest`）
 
 ## 构建方式
 
@@ -17,6 +18,9 @@
 
 # 再构建自定义开发镜像
 ./my-code-server/build.sh
+
+# 最后构建集成 AI 工具的最终镜像
+./dev-center/build.sh
 ```
 
 ### 2. 指定 APT 镜像源（例如华为云 / 腾讯云 / 阿里云）
@@ -80,6 +84,16 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 | `PYTHON_VERSION`（build-arg） | `3.15.2` | 通过 `uv` 安装的默认 Python 版本 |
 | `DOTNET_CHANNEL`（build-arg） | `10.0` | `.NET SDK` 通道版本 |
 | `APT_MIRROR`（环境变量 / build-arg） | 空（沿用上游源） | 可选覆盖 Ubuntu APT 镜像源 |
+
+### `dev-center`
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DEV_CENTER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/dev-center:latest` | 输出镜像名 |
+| `BASE_IMAGE`（环境变量 / build-arg） | `registry.nahida.aqours.fan/docker-box/my-code-server:latest` | 上游基础镜像 |
+| `NPM_REGISTRY`（环境变量 / build-arg） | 空（官方源） | 可选 npm 镜像源（如 `https://registry.npmmirror.com`） |
+
+预装 AI CLI 工具：`claude`、`agy`、`codex`（`@openai/codex`）、`copilot`（`@github/copilot`）、`opencode`、`pi`（`@earendil-works/pi-coding-agent`）、`codebuddy`（`@tencent-ai/codebuddy-code`）、`dsh`（`@deepseek-ai/dsh`）、`qwen`（`@qwen-code/qwen-code`）。
 
 ## 启动实例（Docker Compose）
 
