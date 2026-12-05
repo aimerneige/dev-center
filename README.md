@@ -44,8 +44,8 @@ APT_MIRROR=http://mirrors.aliyun.com ./code-server/build.sh
 ### 3. 本地缓存（避免重复下载大体积安装包）
 
 - `./code-server/build.sh` 会自动通过 `aria2c`（16 线程 + 断点续传，需宿主机安装 `aria2`）将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`。
-- `./my-code-server/build.sh` 会自动通过 `aria2c` 将 `.NET SDK`（`dotnet-sdk-*.tar.gz`）缓存到 `my-code-server/.cache/`。
-- 两个 `.cache/` 目录均已被 `.gitignore` 忽略，Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存，不增加镜像层体积。
+- `./my-code-server/build.sh` 会自动通过 `aria2c` 将 Go（`go*.tar.gz`）和 `.NET SDK`（`dotnet-sdk-*.tar.gz`）缓存到 `my-code-server/.cache/`。
+- 两个 `.cache/` 目录均已被 `.gitignore` 忽略，Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存；同时 `apt`、`nvm`、`uv` 也启用了 BuildKit `--mount=type=cache`，均不增加镜像层体积。
 
 如果 GitHub 直连较慢，可以：
 

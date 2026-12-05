@@ -3,22 +3,19 @@
 set -euo pipefail
 
 IMAGE_NAME="${MY_CODE_SERVER_IMAGE:-docker-box/my-code-server:latest}"
+GO_VERSION="${GO_VERSION:-1.27.4}"
 DOTNET_CHANNEL="${DOTNET_CHANNEL:-10.0}"
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CACHE_DIR="${SCRIPT_DIR}/.cache"
 
-detect_dotnet_arch() {
+detect_arch() {
     if [[ -n "${TARGETARCH:-}" ]]; then
-        case "$TARGETARCH" in
-            amd64|x64) echo "x64" ;;
-            arm64) echo "arm64" ;;
-            *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;;
-        esac
+        echo "$TARGETARCH"
         return
     fi
     case "$(uname -m)" in
-        x86_64|amd64) echo "x64" ;;
+        x86_64|amd64) echo "amd64" ;;
         aarch64|arm64) echo "arm64" ;;
         *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
     esac
@@ -54,7 +51,18 @@ download_if_missing() {
 mkdir -p "$CACHE_DIR"
 
 if [[ "${SKIP_LOCAL_CACHE:-0}" != "1" ]]; then
-    DOTNET_ARCH="$(detect_dotnet_arch)"
+    ARCH="$(detect_arch)"
+    case "$ARCH" in
+        amd64) DOTNET_ARCH="x64" ;;
+        arm64) DOTNET_ARCH="arm64" ;;
+        *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;;
+    esac
+
+    GO_TAR="go${GO_VERSION}.linux-${ARCH}.tar.gz"
+    download_if_missing \
+        "https://go.dev/dl/${GO_TAR}" \
+        "${CACHE_DIR}/${GO_TAR}"
+
     if [[ -z "$DOTNET_SDK_VERSION" ]]; then
         EXISTING_TAR="$(find "$CACHE_DIR" -maxdepth 1 -type f -name "dotnet-sdk-${DOTNET_CHANNEL}.*-linux-${DOTNET_ARCH}.tar.gz" | sort -V | tail -n 1 || true)"
         if [[ -n "$EXISTING_TAR" ]]; then
@@ -72,6 +80,7 @@ if [[ "${SKIP_LOCAL_CACHE:-0}" != "1" ]]; then
 fi
 
 BUILD_ARGS=(
+    --build-arg "GO_VERSION=${GO_VERSION}"
     --build-arg "DOTNET_CHANNEL=${DOTNET_CHANNEL}"
 )
 if [[ -n "${DOTNET_SDK_VERSION}" ]]; then

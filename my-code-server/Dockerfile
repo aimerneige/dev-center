@@ -26,7 +26,9 @@ RUN if [ -n "$APT_MIRROR" ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; th
             /etc/apt/sources.list.d/ubuntu.sources; \
     fi
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget gnupg lsb-release \
         sudo locales tzdata \
         git openssh-client \
@@ -48,8 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         net-tools iproute2 dnsutils iputils-ping netcat-openbsd telnet \
         postgresql-client sqlite3 redis-tools \
     && locale-gen en_US.UTF-8 \
-    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone \
-    && rm -rf /var/lib/apt/lists/*
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 RUN chsh -s /bin/zsh coder \
     && echo "coder ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/coder \
@@ -76,32 +77,41 @@ RUN curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/in
 # -----------------------------------------------------------------------------
 ENV NVM_DIR=/home/coder/.nvm \
     PATH=/home/coder/.nvm/current/bin:${PATH}
-RUN curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash \
+RUN --mount=type=cache,target=/home/coder/.nvm/.cache,uid=1000,gid=1000 \
+    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash \
     && bash -c 'source "$NVM_DIR/nvm.sh" \
         && nvm install --lts \
         && nvm alias default "lts/*" \
         && nvm use default \
         && npm install -g pnpm yarn \
-        && ln -sfn "$(dirname "$(dirname "$(nvm which default)")")" "$NVM_DIR/current" \
-        && nvm cache clear'
+        && ln -sfn "$(dirname "$(dirname "$(nvm which default)")")" "$NVM_DIR/current"'
 
 # -----------------------------------------------------------------------------
-# gvm + Go ${GO_VERSION}
+# gvm + Go ${GO_VERSION} (prefer local cache archive)
 # -----------------------------------------------------------------------------
 ENV GVM_ROOT=/home/coder/.gvm \
     PATH=/home/coder/.gvm/current-pkgset/bin:/home/coder/.gvm/current/bin:/home/coder/.gvm/bin:${PATH}
-RUN curl -fsSL https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer | bash \
+RUN --mount=type=bind,source=.cache,target=/tmp/cache \
+    curl -fsSL https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer | bash \
+    && ARCH="$(dpkg --print-architecture)" \
+    && GO_TAR="go${GO_VERSION}.linux-${ARCH}.tar.gz" \
+    && if [ -f "/tmp/cache/${GO_TAR}" ]; then \
+        mkdir -p "$GVM_ROOT/archive" \
+        && ln -sf "/tmp/cache/${GO_TAR}" "$GVM_ROOT/archive/${GO_TAR}"; \
+    fi \
     && bash -c 'source "$GVM_ROOT/scripts/gvm" \
         && gvm install "go${GO_VERSION}" -B \
         && gvm use "go${GO_VERSION}" --default \
         && ln -sfn "$GOROOT" "$GVM_ROOT/current" \
-        && ln -sfn "$GOPATH" "$GVM_ROOT/current-pkgset"'
+        && ln -sfn "$GOPATH" "$GVM_ROOT/current-pkgset"' \
+    && rm -f "$GVM_ROOT/archive/${GO_TAR}"
 
 # -----------------------------------------------------------------------------
 # uv + Python ${PYTHON_VERSION}
 # -----------------------------------------------------------------------------
 ENV PATH=/home/coder/.local/bin:${PATH}
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
+RUN --mount=type=cache,target=/home/coder/.cache/uv,uid=1000,gid=1000 \
+    curl -LsSf https://astral.sh/uv/install.sh | sh \
     && uv python install --default ${PYTHON_VERSION}
 
 # -----------------------------------------------------------------------------

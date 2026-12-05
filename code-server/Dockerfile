@@ -18,7 +18,12 @@ RUN if [ -n "$APT_MIRROR" ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; th
             /etc/apt/sources.list.d/ubuntu.sources; \
     fi
 
-RUN apt-get update \
+RUN rm -f /etc/apt/apt.conf.d/docker-clean \
+    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
@@ -36,8 +41,7 @@ RUN apt-get update \
         vim-tiny \
         wget \
         zsh \
-    && git lfs install \
-    && rm -rf /var/lib/apt/lists/*
+    && git lfs install
 
 # Configure en_US.UTF-8 locale
 RUN sed -i "s/# en_US.UTF-8/en_US.UTF-8/" /etc/locale.gen \
