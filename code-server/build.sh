@@ -28,8 +28,23 @@ download_if_missing() {
         echo "[cache] Using cached $(basename "$dest")"
         return
     fi
-    echo "[cache] Downloading $(basename "$dest") ..."
-    curl -fSL -C - --retry 3 --retry-delay 2 "$url" -o "${dest}.part"
+    if ! command -v aria2c >/dev/null 2>&1; then
+        echo "Error: aria2c is required for local cache download. Please install aria2 first." >&2
+        exit 1
+    fi
+    echo "[cache] Downloading $(basename "$dest") with aria2c ..."
+    aria2c \
+        --continue=true \
+        --max-connection-per-server=16 \
+        --split=16 \
+        --min-split-size=1M \
+        --max-tries=5 \
+        --retry-wait=2 \
+        --allow-overwrite=true \
+        --auto-file-renaming=false \
+        --dir="$(dirname "$dest")" \
+        --out="$(basename "$dest").part" \
+        "$url"
     mv "${dest}.part" "$dest"
 }
 

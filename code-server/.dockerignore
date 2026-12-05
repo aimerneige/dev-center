@@ -1,3 +1,4 @@
 build.sh
 .dockerignore
 .cache/*.part
+.cache/*.aria2

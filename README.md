@@ -43,7 +43,7 @@ APT_MIRROR=http://mirrors.aliyun.com ./code-server/build.sh
 
 ### 3. 本地缓存（避免重复下载 GitHub Release）
 
-`./code-server/build.sh` 会自动将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`（支持断点续传与复用，且已被 `.gitignore` 忽略），Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存、不增加镜像层体积。
+`./code-server/build.sh` 会自动通过 `aria2c`（16 线程 + 断点续传，需宿主机安装 `aria2`）将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`（已被 `.gitignore` 忽略），Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存、不增加镜像层体积。
 
 如果 GitHub 直连较慢，可以：
 
