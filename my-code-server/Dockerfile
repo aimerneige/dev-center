@@ -167,8 +167,9 @@ RUN --mount=type=bind,source=.cache,target=/tmp/cache \
 COPY --chown=coder:coder .zshrc /home/coder/.zshrc
 COPY --chown=coder:coder .starship.toml /home/coder/.starship.toml
 
-# Create symlink: /home/coder/workspace -> /workspace
-RUN ln -s /workspace /home/coder/workspace
+# Pre-create code-server data/config dirs so named volumes inherit coder ownership
+RUN mkdir -p /home/coder/.local/share/code-server /home/coder/.config/code-server \
+    && ln -s /workspace /home/coder/workspace
 
 WORKDIR /workspace
 CMD ["/bin/zsh"]

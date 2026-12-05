@@ -1,3 +1,5 @@
+.env
+workspace/
 code-server/.cache/*
 !code-server/.cache/.gitkeep
 my-code-server/.cache/*
