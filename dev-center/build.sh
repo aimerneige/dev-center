@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-IMAGE_NAME="${DEV_CENTER_IMAGE:-registry.nahida.aqours.fan/docker-box/dev-center:latest}"
+IMAGE_NAME="${DEV_CENTER_IMAGE:-registry.nahida.aqours.fan/dev-center:latest}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 BUILD_ARGS=()

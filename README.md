@@ -4,9 +4,10 @@
 
 ## 目录结构
 
-- `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `registry.nahida.aqours.fan/docker-box/code-server:latest`）
-- `my-code-server/`：基于本地 `registry.nahida.aqours.fan/docker-box/code-server:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `registry.nahida.aqours.fan/docker-box/my-code-server:latest`）
-- `dev-center/`：基于 `registry.nahida.aqours.fan/docker-box/my-code-server:latest` 的最终镜像，额外预装 AI 编程 CLI 工具：`claude`、`agy`、`codex`、`copilot`、`opencode`、`pi`、`codebuddy`、`dsh`、`qwen-code`（默认镜像名 `registry.nahida.aqours.fan/docker-box/dev-center:latest`）
+- `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `registry.nahida.aqours.fan/code-server-base:latest`）
+- `my-code-server/`：基于本地 `registry.nahida.aqours.fan/code-server-base:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `registry.nahida.aqours.fan/my-code-server-base:latest`）
+- `dev-center/`：基于 `registry.nahida.aqours.fan/my-code-server-base:latest` 的最终镜像，额外预装 AI 编程 CLI 工具：`claude`、`agy`、`codex`、`copilot`、`opencode`、`pi`、`codebuddy`、`dsh`、`qwen-code`（默认镜像名 `registry.nahida.aqours.fan/dev-center:latest`）
+- `dev-center-lite/`：轻量版镜像，直接基于 `registry.nahida.aqours.fan/code-server-base:latest`，仅安装 `nvm`（Node.js LTS）和 `claude`（默认镜像名 `registry.nahida.aqours.fan/dev-center-lite:latest`）
 
 ## 构建方式
 
@@ -21,6 +22,9 @@
 
 # 最后构建集成 AI 工具的最终镜像
 ./dev-center/build.sh
+
+# 或仅基于 code-server 构建轻量版镜像（仅含 Node.js + claude）
+./dev-center-lite/build.sh
 ```
 
 ### 2. 指定 APT 镜像源（例如华为云 / 腾讯云 / 阿里云）
@@ -67,7 +71,7 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 
 | 参数 / 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/code-server:latest` | 输出镜像名 |
+| `CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/code-server-base:latest` | 输出镜像名 |
 | `BASE`（build-arg） | `ubuntu:26.04` | 基础操作系统镜像 |
 | `CODE_SERVER_VERSION`（环境变量 / build-arg） | `4.146.0` | 下载安装的 code-server `.deb` 版本 |
 | `FIXUID_VERSION`（环境变量 / build-arg） | `0.6.0` | `fixuid` 版本 |
@@ -78,8 +82,8 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 
 | 参数 / 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `MY_CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/my-code-server:latest` | 输出镜像名 |
-| `BASE_IMAGE`（build-arg） | `registry.nahida.aqours.fan/docker-box/code-server:latest` | 上游基础镜像 |
+| `MY_CODE_SERVER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/my-code-server-base:latest` | 输出镜像名 |
+| `BASE_IMAGE`（build-arg） | `registry.nahida.aqours.fan/code-server-base:latest` | 上游基础镜像 |
 | `GO_VERSION`（build-arg） | `1.27.4` | 通过 `gvm` 安装的 Go 版本 |
 | `PYTHON_VERSION`（build-arg） | `3.15.2` | 通过 `uv` 安装的默认 Python 版本 |
 | `DOTNET_CHANNEL`（build-arg） | `10.0` | `.NET SDK` 通道版本 |
@@ -89,8 +93,20 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 
 | 参数 / 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `DEV_CENTER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/docker-box/dev-center:latest` | 输出镜像名 |
-| `BASE_IMAGE`（环境变量 / build-arg） | `registry.nahida.aqours.fan/docker-box/my-code-server:latest` | 上游基础镜像 |
+| `DEV_CENTER_IMAGE`（环境变量） | `registry.nahida.aqours.fan/dev-center:latest` | 输出镜像名 |
+| `BASE_IMAGE`（环境变量 / build-arg） | `registry.nahida.aqours.fan/my-code-server-base:latest` | 上游基础镜像 |
 | `NPM_REGISTRY`（环境变量 / build-arg） | 空（官方源） | 可选 npm 镜像源（如 `https://registry.npmmirror.com`） |
 
 预装 AI CLI 工具：`claude`、`agy`、`codex`（`@openai/codex`）、`copilot`（`@github/copilot`）、`opencode`、`pi`（`@earendil-works/pi-coding-agent`）、`codebuddy`（`@tencent-ai/codebuddy-code`）、`dsh`（`@deepseek-ai/dsh`）、`qwen`（`@qwen-code/qwen-code`）。
+
+
+### `dev-center-lite`
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DEV_CENTER_LITE_IMAGE`（环境变量） | `registry.nahida.aqours.fan/dev-center-lite:latest` | 输出镜像名 |
+| `BASE_IMAGE`（环境变量 / build-arg） | `registry.nahida.aqours.fan/code-server-base:latest` | 上游基础镜像 |
+| `NODE_VERSION`（环境变量 / build-arg） | `lts/*` | 通过 `nvm` 安装的 Node.js 版本 |
+| `APT_MIRROR`（环境变量 / build-arg） | 空（沿用上游源） | 可选覆盖 Ubuntu APT 镜像源 |
+
+预装工具：Node.js（通过 `nvm` 安装）与 `claude`。

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=registry.nahida.aqours.fan/docker-box/code-server:latest
+ARG BASE_IMAGE=registry.nahida.aqours.fan/code-server-base:latest
 FROM ${BASE_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive

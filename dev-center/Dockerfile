@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-ARG BASE_IMAGE=registry.nahida.aqours.fan/docker-box/my-code-server:latest
+ARG BASE_IMAGE=registry.nahida.aqours.fan/my-code-server-base:latest
 FROM ${BASE_IMAGE}
 
 ARG NPM_REGISTRY=""
