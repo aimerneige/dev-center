@@ -1,11 +1,11 @@
-FROM codercom/code-server:latest
+ARG BASE_IMAGE=docker-box/code-server:latest
+FROM ${BASE_IMAGE}
 
 ARG DEBIAN_FRONTEND=noninteractive
 
 ARG GO_VERSION=1.27.4
 ARG PYTHON_VERSION=3.15.2
 ARG DOTNET_CHANNEL=10.0
-ARG APT_MIRROR=http://mirrors.tencent.com/debian
 
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
@@ -13,14 +13,6 @@ ENV LANG=en_US.UTF-8 \
 
 USER root
 
-# Configure apt mirror for Debian (Tencent Cloud mirror)
-# Overwrite deb822 sources with traditional sources.list for mirror compatibility
-RUN if [ -n "$APT_MIRROR" ]; then \
-        rm -f /etc/apt/sources.list.d/debian.sources; \
-        echo "deb ${APT_MIRROR} trixie main contrib non-free" > /etc/apt/sources.list; \
-        echo "deb ${APT_MIRROR} trixie-updates main contrib non-free" >> /etc/apt/sources.list; \
-        echo "deb http://mirrors.tencent.com/debian-security trixie-security main" >> /etc/apt/sources.list; \
-    fi
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget gnupg lsb-release \
         sudo locales tzdata \
