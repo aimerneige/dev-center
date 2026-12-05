@@ -1,0 +1,80 @@
+# dev-center
+
+本地构建的 `code-server` 镜像与多语言开发环境。
+
+## 目录结构
+
+- `code-server/`：基于 Ubuntu 26.04 的上游 `code-server` 基础镜像（默认镜像名 `docker-box/code-server:latest`）
+- `my-code-server/`：基于本地 `docker-box/code-server:latest` 的开发镜像，集成 `zsh` + `oh-my-zsh` + `starship`、`nvm`（Node LTS / pnpm / yarn）、`gvm`（Go）、`uv`（Python）、`rustup`（Rust）和 `.NET SDK`（默认镜像名 `docker-box/my-code-server:latest`）
+
+## 构建方式
+
+### 1. 默认构建（使用 Ubuntu 官方源）
+
+```bash
+# 先构建上游基础镜像
+./code-server/build.sh
+
+# 再构建自定义开发镜像
+./my-code-server/build.sh
+```
+
+### 2. 指定 APT 镜像源（例如华为云 / 腾讯云 / 阿里云）
+
+通过环境变量 `APT_MIRROR` 或 `--build-arg APT_MIRROR=...` 指定，会自动适配 `amd64`（`/ubuntu`）与 `arm64`（`/ubuntu-ports`），传入带或不带 `/ubuntu` 后缀均可：
+
+```bash
+# 华为云镜像源（方式一：环境变量）
+APT_MIRROR=http://repo.huaweicloud.com ./code-server/build.sh
+./my-code-server/build.sh
+
+# 华为云镜像源（方式二：--build-arg）
+./code-server/build.sh --build-arg APT_MIRROR=http://repo.huaweicloud.com
+./my-code-server/build.sh
+
+# 其他镜像源示例（腾讯云 / 阿里云）
+APT_MIRROR=http://mirrors.tencent.com ./code-server/build.sh
+APT_MIRROR=http://mirrors.aliyun.com ./code-server/build.sh
+```
+
+> **提示**：
+> - 构建上游 `code-server` 时建议使用 `http://` 而不是 `https://`，因为初始 `ubuntu:26.04` 镜像尚未安装 `ca-certificates`，首次 `apt-get update` 使用 `https://` 可能触发证书校验失败（APT 本身通过 GPG 密钥验证包完整性）。
+> - 下游 `my-code-server` 不传 `APT_MIRROR` 时会自动沿用上游已配置的源；如需单独覆盖，也可同样传入 `APT_MIRROR`。
+
+### 3. 本地缓存（避免重复下载 GitHub Release）
+
+`./code-server/build.sh` 会自动将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`（支持断点续传与复用，且已被 `.gitignore` 忽略），Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存、不增加镜像层体积。
+
+如果 GitHub 直连较慢，可以：
+
+```bash
+# 方式一：通过宿主机代理或 GitHub 镜像前缀下载到缓存
+GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code-server/build.sh
+
+# 方式二：手动把下载好的 deb / tar.gz 放进 code-server/.cache/，build.sh 会自动跳过下载
+# 例如：code-server/.cache/code-server_4.146.0_amd64.deb
+```
+
+## 常用构建参数
+
+### `code-server`
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CODE_SERVER_IMAGE`（环境变量） | `docker-box/code-server:latest` | 输出镜像名 |
+| `BASE`（build-arg） | `ubuntu:26.04` | 基础操作系统镜像 |
+| `CODE_SERVER_VERSION`（环境变量 / build-arg） | `4.146.0` | 下载安装的 code-server `.deb` 版本 |
+| `FIXUID_VERSION`（环境变量 / build-arg） | `0.6.0` | `fixuid` 版本 |
+| `APT_MIRROR`（环境变量 / build-arg） | 空（官方源） | Ubuntu APT 镜像源地址 |
+| `GITHUB_PROXY`（环境变量 / build-arg） | 空（直连） | 可选 GitHub Release 下载前缀（如 `https://gh-proxy.com/`） |
+
+### `my-code-server`
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `MY_CODE_SERVER_IMAGE`（环境变量） | `docker-box/my-code-server:latest` | 输出镜像名 |
+| `BASE_IMAGE`（build-arg） | `docker-box/code-server:latest` | 上游基础镜像 |
+| `GO_VERSION`（build-arg） | `1.27.4` | 通过 `gvm` 安装的 Go 版本 |
+| `PYTHON_VERSION`（build-arg） | `3.15.2` | 通过 `uv` 安装的默认 Python 版本 |
+| `DOTNET_CHANNEL`（build-arg） | `10.0` | `.NET SDK` 通道版本 |
+| `APT_MIRROR`（环境变量 / build-arg） | 空（沿用上游源） | 可选覆盖 Ubuntu APT 镜像源 |

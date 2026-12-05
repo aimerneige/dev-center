@@ -1,0 +1,2 @@
+code-server/.cache/*
+!code-server/.cache/.gitkeep

@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 ARG BASE=ubuntu:26.04
 FROM ${BASE}
 
@@ -5,6 +6,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG CODE_SERVER_VERSION=4.146.0
 ARG FIXUID_VERSION=0.6.0
 ARG APT_MIRROR=""
+ARG GITHUB_PROXY=""
 
 # Optionally override Ubuntu APT mirror via build-arg (supports both ubuntu and ubuntu-ports)
 RUN if [ -n "$APT_MIRROR" ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
@@ -53,21 +55,33 @@ RUN if id -u 1000 >/dev/null 2>&1; then \
     && echo "coder ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/nopasswd \
     && chmod 0440 /etc/sudoers.d/nopasswd
 
-RUN ARCH="$(dpkg --print-architecture)" \
-    && curl -fsSL "https://github.com/boxboat/fixuid/releases/download/v${FIXUID_VERSION}/fixuid-${FIXUID_VERSION}-linux-${ARCH}.tar.gz" \
-        | tar -C /usr/local/bin -xzf - \
+RUN --mount=type=bind,source=.cache,target=/tmp/cache \
+    ARCH="$(dpkg --print-architecture)" \
+    && FIXUID_TAR="fixuid-${FIXUID_VERSION}-linux-${ARCH}.tar.gz" \
+    && if [ -f "/tmp/cache/${FIXUID_TAR}" ]; then \
+        tar -C /usr/local/bin -xzf "/tmp/cache/${FIXUID_TAR}"; \
+    else \
+        curl -fsSL "${GITHUB_PROXY}https://github.com/boxboat/fixuid/releases/download/v${FIXUID_VERSION}/${FIXUID_TAR}" \
+            | tar -C /usr/local/bin -xzf -; \
+    fi \
     && chown root:root /usr/local/bin/fixuid \
     && chmod 4755 /usr/local/bin/fixuid \
     && mkdir -p /etc/fixuid \
     && printf "user: coder\ngroup: coder\n" > /etc/fixuid/config.yml
 
 COPY entrypoint.sh /usr/bin/entrypoint.sh
-RUN chmod +x /usr/bin/entrypoint.sh \
+RUN --mount=type=bind,source=.cache,target=/tmp/cache \
+    chmod +x /usr/bin/entrypoint.sh \
     && ARCH="$(dpkg --print-architecture)" \
-    && curl -fsSL "https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/code-server_${CODE_SERVER_VERSION}_${ARCH}.deb" \
-        -o /tmp/code-server.deb \
-    && dpkg -i /tmp/code-server.deb \
-    && rm -f /tmp/code-server.deb
+    && CODE_SERVER_DEB="code-server_${CODE_SERVER_VERSION}_${ARCH}.deb" \
+    && if [ -f "/tmp/cache/${CODE_SERVER_DEB}" ]; then \
+        dpkg -i "/tmp/cache/${CODE_SERVER_DEB}"; \
+    else \
+        curl -fsSL "${GITHUB_PROXY}https://github.com/coder/code-server/releases/download/v${CODE_SERVER_VERSION}/${CODE_SERVER_DEB}" \
+            -o /tmp/code-server.deb \
+        && dpkg -i /tmp/code-server.deb \
+        && rm -f /tmp/code-server.deb; \
+    fi
 
 # Allow users to have scripts run on container startup to prepare workspace.
 # https://github.com/coder/code-server/issues/5177
