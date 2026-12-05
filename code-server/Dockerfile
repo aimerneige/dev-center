@@ -4,15 +4,15 @@ FROM ${BASE}
 ARG DEBIAN_FRONTEND=noninteractive
 ARG CODE_SERVER_VERSION=4.146.0
 ARG FIXUID_VERSION=0.6.0
-ARG APT_MIRROR=http://mirrors.tencent.com
+ARG APT_MIRROR=""
 
-# Configure Ubuntu APT mirror (supports both amd64 ubuntu and arm64 ubuntu-ports)
+# Optionally override Ubuntu APT mirror via build-arg (supports both ubuntu and ubuntu-ports)
 RUN if [ -n "$APT_MIRROR" ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
         MIRROR_BASE="${APT_MIRROR%/}"; \
-        sed -i \
-            -e "s|http://archive.ubuntu.com|${MIRROR_BASE}|g" \
-            -e "s|http://security.ubuntu.com|${MIRROR_BASE}|g" \
-            -e "s|http://ports.ubuntu.com|${MIRROR_BASE}|g" \
+        MIRROR_BASE="${MIRROR_BASE%/ubuntu-ports}"; \
+        MIRROR_BASE="${MIRROR_BASE%/ubuntu}"; \
+        sed -i -E \
+            "s|^URIs: https?://[^/]+/(ubuntu(-ports)?)|URIs: ${MIRROR_BASE}/\1|g" \
             /etc/apt/sources.list.d/ubuntu.sources; \
     fi
 

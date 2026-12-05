@@ -6,12 +6,23 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG GO_VERSION=1.27.4
 ARG PYTHON_VERSION=3.15.2
 ARG DOTNET_CHANNEL=10.0
+ARG APT_MIRROR=""
 
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
     TZ=UTC
 
 USER root
+
+# Optionally override Ubuntu APT mirror via build-arg (supports both ubuntu and ubuntu-ports)
+RUN if [ -n "$APT_MIRROR" ] && [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then \
+        MIRROR_BASE="${APT_MIRROR%/}"; \
+        MIRROR_BASE="${MIRROR_BASE%/ubuntu-ports}"; \
+        MIRROR_BASE="${MIRROR_BASE%/ubuntu}"; \
+        sed -i -E \
+            "s|^URIs: https?://[^/]+/(ubuntu(-ports)?)|URIs: ${MIRROR_BASE}/\1|g" \
+            /etc/apt/sources.list.d/ubuntu.sources; \
+    fi
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl wget gnupg lsb-release \
