@@ -77,9 +77,9 @@ RUN curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/in
 # -----------------------------------------------------------------------------
 ENV NVM_DIR=/home/coder/.nvm \
     PATH=/home/coder/.nvm/current/bin:${PATH}
+RUN curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
 RUN --mount=type=cache,target=/home/coder/.nvm/.cache,uid=1000,gid=1000 \
-    curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash \
-    && bash -c 'source "$NVM_DIR/nvm.sh" \
+    bash -c 'source "$NVM_DIR/nvm.sh" \
         && nvm install --lts \
         && nvm alias default "lts/*" \
         && nvm use default \
@@ -110,9 +110,10 @@ RUN --mount=type=bind,source=.cache,target=/tmp/cache \
 # uv + Python ${PYTHON_VERSION}
 # -----------------------------------------------------------------------------
 ENV PATH=/home/coder/.local/bin:${PATH}
+RUN mkdir -p /home/coder/.cache \
+    && curl -LsSf https://astral.sh/uv/install.sh | sh
 RUN --mount=type=cache,target=/home/coder/.cache/uv,uid=1000,gid=1000 \
-    curl -LsSf https://astral.sh/uv/install.sh | sh \
-    && uv python install --default ${PYTHON_VERSION}
+    uv python install --default ${PYTHON_VERSION}
 
 # -----------------------------------------------------------------------------
 # rustup + Rust stable
