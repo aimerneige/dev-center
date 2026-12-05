@@ -92,7 +92,11 @@ RUN --mount=type=cache,target=/home/coder/.nvm/.cache,uid=1000,gid=1000 \
 ENV GVM_ROOT=/home/coder/.gvm \
     PATH=/home/coder/.gvm/current-pkgset/bin:/home/coder/.gvm/current/bin:/home/coder/.gvm/bin:${PATH}
 RUN --mount=type=bind,source=.cache,target=/tmp/cache \
-    curl -fsSL https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer | bash \
+    curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 \
+        https://raw.githubusercontent.com/moovweb/gvm/master/binscripts/gvm-installer \
+        -o /tmp/gvm-installer \
+    && bash /tmp/gvm-installer \
+    && rm -f /tmp/gvm-installer \
     && ARCH="$(dpkg --print-architecture)" \
     && GO_TAR="go${GO_VERSION}.linux-${ARCH}.tar.gz" \
     && if [ -f "/tmp/cache/${GO_TAR}" ]; then \
@@ -111,7 +115,10 @@ RUN --mount=type=bind,source=.cache,target=/tmp/cache \
 # -----------------------------------------------------------------------------
 ENV PATH=/home/coder/.local/bin:${PATH}
 RUN mkdir -p /home/coder/.cache \
-    && curl -LsSf https://astral.sh/uv/install.sh | sh
+    && curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 \
+        https://astral.sh/uv/install.sh -o /tmp/uv-install.sh \
+    && sh /tmp/uv-install.sh \
+    && rm -f /tmp/uv-install.sh
 RUN --mount=type=cache,target=/home/coder/.cache/uv,uid=1000,gid=1000 \
     uv python install --default ${PYTHON_VERSION}
 
@@ -121,8 +128,10 @@ RUN --mount=type=cache,target=/home/coder/.cache/uv,uid=1000,gid=1000 \
 ENV CARGO_HOME=/home/coder/.cargo \
     RUSTUP_HOME=/home/coder/.rustup \
     PATH=/home/coder/.cargo/bin:${PATH}
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-        | sh -s -- -y --no-modify-path --default-toolchain stable --profile default
+RUN curl --proto '=https' --tlsv1.2 -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 \
+        https://sh.rustup.rs -o /tmp/rustup-init.sh \
+    && sh /tmp/rustup-init.sh -y --no-modify-path --default-toolchain stable --profile default \
+    && rm -f /tmp/rustup-init.sh
 
 # -----------------------------------------------------------------------------
 # .NET ${DOTNET_CHANNEL} SDK (prefer local cache, fallback to dotnet-install.sh)
