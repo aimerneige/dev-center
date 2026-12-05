@@ -48,10 +48,21 @@ RUN --mount=type=cache,target=/home/coder/.nvm/.cache,uid=1000,gid=1000 \
 # -----------------------------------------------------------------------------
 # Claude Code CLI
 # -----------------------------------------------------------------------------
+ENV CLAUDE_CONFIG_DIR=/home/coder/.claude \
+    DISABLE_AUTOUPDATER=1
 RUN curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 \
         https://claude.ai/install.sh -o /tmp/claude-install.sh \
     && bash /tmp/claude-install.sh \
     && rm -f /tmp/claude-install.sh
+
+# -----------------------------------------------------------------------------
+# Claude Code config: pre-seed onboarding state (no secrets).
+# Auth is injected at runtime via CLAUDE_CODE_OAUTH_TOKEN (never bake it in).
+# -----------------------------------------------------------------------------
+RUN mkdir -p "$CLAUDE_CONFIG_DIR" \
+    && node -e 'const fs=require("fs"),p=process.env.CLAUDE_CONFIG_DIR+"/.claude.json"; \
+        let c={}; try{c=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){} \
+        c.hasCompletedOnboarding=true; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n")'
 
 # Verify Node.js and Claude CLI are installed and runnable
 RUN node -v \

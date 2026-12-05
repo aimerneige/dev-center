@@ -110,3 +110,30 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 | `APT_MIRROR`（环境变量 / build-arg） | 空（沿用上游源） | 可选覆盖 Ubuntu APT 镜像源 |
 
 预装工具：Node.js（通过 `nvm` 安装）与 `claude`。
+
+## 运行与 Claude 认证
+
+`dev-center` 与 `dev-center-lite` 已预置 Claude Code 的引导状态（`hasCompletedOnboarding`），并设置了：
+
+- `CLAUDE_CONFIG_DIR=/home/coder/.claude`：设置、会话历史和 `.claude.json` 都放在这个目录，挂一个 volume 即可持久化
+- `DISABLE_AUTOUPDATER=1`：容器内不自动更新，版本通过重新构建镜像控制
+
+**不要把 `CLAUDE_CODE_OAUTH_TOKEN` 写进 Dockerfile 或 build-arg**：它会留在镜像层里，推送到 registry 后，任何能拉取镜像的人都能读到。请在运行时注入：
+
+```bash
+# 在宿主机生成长期 token（有效期一年）
+claude setup-token
+
+# 写入 .env（已被 .gitignore 忽略）
+echo 'CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...' > .env
+
+docker run -d --name dev-center \
+  --env-file .env \
+  -p 8080:8080 \
+  -v dev-center-claude:/home/coder/.claude \
+  registry.nahida.aqours.fan/dev-center-lite:latest
+```
+
+> **注意**：
+> - 请使用**命名 volume** 挂载 `/home/coder/.claude`：首次挂载时 Docker 会把镜像中预置的 `.claude.json` 复制进去；若使用空的 bind mount，预置内容会被覆盖，首次运行 `claude` 会重新出现引导。
+> - 环境变量对容器内所有进程可见（包括 code-server 终端和其他 AI CLI），也能通过 `docker inspect` 看到；能访问 code-server 的人即可读到 token，请保持 code-server 的密码认证开启。

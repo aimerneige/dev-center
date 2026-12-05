@@ -173,4 +173,3 @@ RUN mkdir -p /home/coder/.local/share/code-server /home/coder/.config/code-serve
     && ln -s /workspace /home/coder/workspace
 
 WORKDIR /workspace
-CMD ["/bin/zsh"]

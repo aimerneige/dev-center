@@ -9,6 +9,8 @@ WORKDIR /home/coder
 SHELL ["/bin/zsh", "-lc"]
 
 ENV PATH=/home/coder/.opencode/bin:${PATH}
+ENV CLAUDE_CONFIG_DIR=/home/coder/.claude \
+    DISABLE_AUTOUPDATER=1
 
 # -----------------------------------------------------------------------------
 # Native AI CLIs: claude, agy, opencode
@@ -29,6 +31,15 @@ RUN curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 \
     && rm -f /tmp/opencode-install.sh \
     && mkdir -p /home/coder/.local/bin \
     && ln -sfn /home/coder/.opencode/bin/opencode /home/coder/.local/bin/opencode
+
+# -----------------------------------------------------------------------------
+# Claude Code config: pre-seed onboarding state (no secrets).
+# Auth is injected at runtime via CLAUDE_CODE_OAUTH_TOKEN (never bake it in).
+# -----------------------------------------------------------------------------
+RUN mkdir -p "$CLAUDE_CONFIG_DIR" \
+    && node -e 'const fs=require("fs"),p=process.env.CLAUDE_CONFIG_DIR+"/.claude.json"; \
+        let c={}; try{c=JSON.parse(fs.readFileSync(p,"utf8"))}catch(e){} \
+        c.hasCompletedOnboarding=true; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n")'
 
 # -----------------------------------------------------------------------------
 # npm-based AI CLIs: codex, copilot, pi, codebuddy, dsh, qwen-code
@@ -57,4 +68,3 @@ RUN for cmd in claude agy codex copilot opencode pi codebuddy dsh qwen; do \
     done
 
 WORKDIR /workspace
-CMD ["/bin/zsh"]
