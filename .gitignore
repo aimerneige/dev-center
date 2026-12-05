@@ -1,2 +1,4 @@
 code-server/.cache/*
 !code-server/.cache/.gitkeep
+my-code-server/.cache/*
+!my-code-server/.cache/.gitkeep

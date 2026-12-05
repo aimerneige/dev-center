@@ -41,9 +41,11 @@ APT_MIRROR=http://mirrors.aliyun.com ./code-server/build.sh
 > - 构建上游 `code-server` 时建议使用 `http://` 而不是 `https://`，因为初始 `ubuntu:26.04` 镜像尚未安装 `ca-certificates`，首次 `apt-get update` 使用 `https://` 可能触发证书校验失败（APT 本身通过 GPG 密钥验证包完整性）。
 > - 下游 `my-code-server` 不传 `APT_MIRROR` 时会自动沿用上游已配置的源；如需单独覆盖，也可同样传入 `APT_MIRROR`。
 
-### 3. 本地缓存（避免重复下载 GitHub Release）
+### 3. 本地缓存（避免重复下载大体积安装包）
 
-`./code-server/build.sh` 会自动通过 `aria2c`（16 线程 + 断点续传，需宿主机安装 `aria2`）将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`（已被 `.gitignore` 忽略），Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存、不增加镜像层体积。
+- `./code-server/build.sh` 会自动通过 `aria2c`（16 线程 + 断点续传，需宿主机安装 `aria2`）将 `code-server_*.deb` 和 `fixuid-*.tar.gz` 缓存到 `code-server/.cache/`。
+- `./my-code-server/build.sh` 会自动通过 `aria2c` 将 `.NET SDK`（`dotnet-sdk-*.tar.gz`）缓存到 `my-code-server/.cache/`。
+- 两个 `.cache/` 目录均已被 `.gitignore` 忽略，Docker 构建时通过 BuildKit `--mount=type=bind` 直接读取本地缓存，不增加镜像层体积。
 
 如果 GitHub 直连较慢，可以：
 

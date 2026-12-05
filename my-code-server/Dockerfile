@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 ARG BASE_IMAGE=docker-box/code-server:latest
 FROM ${BASE_IMAGE}
 
@@ -6,6 +7,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG GO_VERSION=1.27.4
 ARG PYTHON_VERSION=3.15.2
 ARG DOTNET_CHANNEL=10.0
+ARG DOTNET_SDK_VERSION=""
 ARG APT_MIRROR=""
 
 ENV LANG=en_US.UTF-8 \
@@ -112,15 +114,34 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
         | sh -s -- -y --no-modify-path --default-toolchain stable --profile default
 
 # -----------------------------------------------------------------------------
-# .NET ${DOTNET_CHANNEL} SDK via Microsoft dotnet-install script
+# .NET ${DOTNET_CHANNEL} SDK (prefer local cache, fallback to dotnet-install.sh)
 # -----------------------------------------------------------------------------
 ENV DOTNET_ROOT=/home/coder/.dotnet \
     PATH=/home/coder/.dotnet:/home/coder/.dotnet/tools:${PATH} \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1
-RUN curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
-    && bash /tmp/dotnet-install.sh --channel ${DOTNET_CHANNEL} --install-dir ${DOTNET_ROOT} \
-    && rm -f /tmp/dotnet-install.sh
+RUN --mount=type=bind,source=.cache,target=/tmp/cache \
+    ARCH="$(dpkg --print-architecture)" \
+    && case "$ARCH" in \
+        amd64) DOTNET_ARCH="x64" ;; \
+        arm64) DOTNET_ARCH="arm64" ;; \
+        *) echo "Unsupported architecture: $ARCH" >&2; exit 1 ;; \
+    esac \
+    && CACHED_TAR="" \
+    && if [ -n "$DOTNET_SDK_VERSION" ] && [ -f "/tmp/cache/dotnet-sdk-${DOTNET_SDK_VERSION}-linux-${DOTNET_ARCH}.tar.gz" ]; then \
+        CACHED_TAR="/tmp/cache/dotnet-sdk-${DOTNET_SDK_VERSION}-linux-${DOTNET_ARCH}.tar.gz"; \
+    else \
+        CACHED_TAR="$(find /tmp/cache -maxdepth 1 -type f -name "dotnet-sdk-${DOTNET_CHANNEL}.*-linux-${DOTNET_ARCH}.tar.gz" | sort -V | tail -n 1)"; \
+    fi \
+    && if [ -n "$CACHED_TAR" ]; then \
+        echo "Installing .NET SDK from cache: $(basename "$CACHED_TAR")" \
+        && mkdir -p "$DOTNET_ROOT" \
+        && tar -C "$DOTNET_ROOT" -xzf "$CACHED_TAR"; \
+    else \
+        curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+        && bash /tmp/dotnet-install.sh --channel "${DOTNET_CHANNEL}" --install-dir "${DOTNET_ROOT}" \
+        && rm -f /tmp/dotnet-install.sh; \
+    fi
 
 # zshrc and starship
 COPY --chown=coder:coder .zshrc /home/coder/.zshrc
