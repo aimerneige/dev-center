@@ -94,18 +94,3 @@ GITHUB_PROXY=https://gh-proxy.com/ APT_MIRROR=http://repo.huaweicloud.com ./code
 | `NPM_REGISTRY`（环境变量 / build-arg） | 空（官方源） | 可选 npm 镜像源（如 `https://registry.npmmirror.com`） |
 
 预装 AI CLI 工具：`claude`、`agy`、`codex`（`@openai/codex`）、`copilot`（`@github/copilot`）、`opencode`、`pi`（`@earendil-works/pi-coding-agent`）、`codebuddy`（`@tencent-ai/codebuddy-code`）、`dsh`（`@deepseek-ai/dsh`）、`qwen`（`@qwen-code/qwen-code`）。
-
-## 启动实例（Docker Compose）
-
-```bash
-# 1. 复制环境变量模板并修改密码 / 挂载目录（可选）
-cp .env.example .env
-
-# 2. 启动 code-server（默认监听 http://localhost:8080）
-docker compose up -d
-
-# 3. 查看日志 / 进入 zsh 终端 / 停止
-docker compose logs -f
-docker compose exec code-server zsh
-docker compose down
-```
